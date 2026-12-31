@@ -12,6 +12,16 @@ This is the whole GPU written as an ordinary program. It has no clock and no wir
 | `model_pkg.sv`, `dpi.cpp` | The functions a testbench can call |
 | `dpi_test.sv` | Checks that those calls work |
 
+## Where to start reading
+
+You only need the shader core part for now. In this order, it's about 150 lines:
+
+1. `Instruction` in `shader.h`: the fields packed into each 32-bit instruction.
+2. The **Arithmetic** section of `shader.cpp`: how numbers are stored, rounded and limited. `multiply_add` matters most, because most instructions use it.
+3. `alu` in `shader.cpp`: what each simple instruction does in one lane.
+4. `ThreadGroup::run` in `shader.cpp`: how four lanes run a program together, including `IF` and `ELSE`.
+5. `test_alu` in `test.cpp`: small examples with the answers worked out by hand.
+
 ## Commands
 
 ```sh
