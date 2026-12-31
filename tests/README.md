@@ -21,7 +21,7 @@ flowchart LR
 | Sequencer | Passes items from the sequence to the driver. UVM provides it |
 | Driver | Turns each item into signals on the block's inputs |
 | Monitor | Watches the signals and reports what it saw. It never changes them |
-| Scoreboard | Works out the right answer itself and compares |
+| Scoreboard | Works out the right answer itself and compares. For GPU blocks, it asks the [C++ model](../model/) |
 | Test | Creates the parts, connects them and starts the sequence |
 
 The driver and scoreboard never talk to each other. The scoreboard only trusts what the monitor saw on the wires.
