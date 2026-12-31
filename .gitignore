@@ -6,3 +6,4 @@ __pycache__/
 *.fst
 .venv/
 .DS_Store
+.vscode/
