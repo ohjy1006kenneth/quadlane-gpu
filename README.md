@@ -1,8 +1,8 @@
-# quadcore-gpu
+# quadlane-gpu
 
 A small programmable 3D GPU written in SystemVerilog. It reads triangles from memory, runs your own shader programs on them, and outputs a 320×240 picture as video.
 
-"Quad" refers to the four lanes inside the shader core: it has **one core that works on four corners or four pixels at a time**, not four separate cores.
+The name comes from the four lanes inside the shader core: there is **one core that works on four corners or four pixels at a time**, not four separate cores.
 
 **Status:** the architecture is settled and the repo is set up. The detailed spec is next, and no GPU blocks have been written yet.
 
@@ -50,7 +50,7 @@ You need Linux, macOS, or Windows with WSL, and a conda-style package manager su
 
 ```sh
 conda env create -f environment.yml
-conda activate quadcore-gpu
+conda activate quadlane-gpu
 ```
 
 Then:
