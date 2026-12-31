@@ -21,4 +21,5 @@ The GPU's hardware description goes here. Nothing is written yet. These are the 
 
 - One module or package per file, and the file has the same name: module `rasterizer` lives in `rasterizer.sv`.
 - Package names end in `_pkg`. A package may only use packages that come before it in alphabetical order.
+- Each block has a testbench in [`tests/`](../tests/).
 - `make lint` finds new files by itself. Warnings count as errors.

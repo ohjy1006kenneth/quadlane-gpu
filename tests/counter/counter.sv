@@ -1,5 +1,5 @@
-// Not part of the GPU. A small counter that proves lint and simulation work.
-module smoke_counter #(
+// Not part of the GPU. A small counter that shows how a UVM test works.
+module counter #(
   parameter int WIDTH = 8
 ) (
   input  logic             clk,

@@ -1,0 +1,4 @@
+[submodule "tests/uvm"]
+	path = tests/uvm
+	url = https://github.com/chipsalliance/uvm-verilator.git
+	shallow = true

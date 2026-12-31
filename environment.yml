@@ -7,9 +7,6 @@ dependencies:
   - verilator=5.054
   - cxx-compiler
   - make
-  - lz4-c  # waveform files
-  - zlib   # waveform files
-  - pip
-  - pip:
-      - cocotb==2.1.0
-      - pytest==9.2.0
+  - z3-solver  # picks random values that fit the constraints
+  - lz4-c      # waveform files
+  - zlib       # waveform files

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lint every SystemVerilog module on its own. Any Verilator warning is an error.
+# Lint every hardware module on its own. Testbenches are checked when they build. Any Verilator warning is an error.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -11,7 +11,7 @@ while IFS= read -r file; do
     *_pkg.sv) packages+=("$file") ;;
     *) modules+=("$file") ;;
   esac
-done < <(find rtl tests -name '*.sv' | LC_ALL=C sort)
+done < <(find rtl tests/counter/counter.sv -name '*.sv' | LC_ALL=C sort)
 
 # Lets Verilator find a module's submodules by file name.
 while IFS= read -r dir; do
