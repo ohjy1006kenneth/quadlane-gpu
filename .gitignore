@@ -1,0 +1,8 @@
+build/
+obj_dir/
+__pycache__/
+*.pyc
+*.vcd
+*.fst
+.venv/
+.DS_Store
