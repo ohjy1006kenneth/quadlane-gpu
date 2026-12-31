@@ -4,7 +4,7 @@ A small programmable 3D GPU written in SystemVerilog. It reads triangles from me
 
 The name comes from the four lanes inside the shader core: there is **one core that works on four corners or four pixels at a time**, not four separate cores.
 
-**Status:** the architecture is settled and the repo is set up. The detailed spec is next, and no GPU blocks have been written yet.
+**Status:** the architecture is settled and the repo is set up. The C++ model and the shader assembler work, and no GPU blocks have been written yet.
 
 ## How it works
 
@@ -37,11 +37,13 @@ For an interactive version with the size of each block, download [docs/architect
 | Folder | What's in it |
 |---|---|
 | [`rtl/`](rtl/) | The GPU itself, in SystemVerilog (empty until the first block) |
+| [`model/`](model/) | The GPU as a C++ program, which gives the right answers to test against |
+| [`shaders/`](shaders/) | Programs for the shader core |
 | [`tests/`](tests/) | One UVM testbench per block, plus the UVM library |
 | [`docs/`](docs/) | The architecture map, and later the spec |
 | [`scripts/`](scripts/) | What `make lint` and `make test` run |
 
-The C++ reference model, the shader assembler and the synthesis scripts will each get a folder when work on them starts.
+The synthesis scripts will get a folder when work on them starts.
 
 ## Getting started
 
@@ -56,7 +58,8 @@ Then:
 
 ```sh
 make lint    # check the hardware for mistakes without running it
-make test    # build and run the UVM testbenches
+make test    # test the model, then build and run the UVM testbenches
+make demo    # draw a picture with the C++ model into build/demo.bmp
 make clean   # delete build files
 ```
 

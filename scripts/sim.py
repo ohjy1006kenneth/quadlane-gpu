@@ -35,6 +35,8 @@ def build(block, waves):
     for path in [folder, ROOT / "rtl", *sorted((ROOT / "rtl").rglob("*/"))]:
         command += ["-y", path]
     command += [f"+incdir+{UVM}", UVM / "uvm_pkg.sv", UVM / "dpi/uvm_dpi.cc"]
+    # The C++ model, which testbenches call through model_pkg.
+    command += [ROOT / "model" / name for name in ("model_pkg.sv", "shader.cpp", "gpu.cpp", "dpi.cpp")]
     command += sorted((ROOT / "rtl").rglob("*_pkg.sv"))
     command += [folder / f"{block}_pkg.sv", folder / f"{block}_tb.sv"]
 
