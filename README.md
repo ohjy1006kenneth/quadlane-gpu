@@ -34,15 +34,14 @@ For an interactive version with the size of each block, download [docs/architect
 
 ## Folders
 
-| Folder | What goes in it |
+| Folder | What's in it |
 |---|---|
-| [`rtl/`](rtl/) | The GPU itself, in SystemVerilog |
-| [`model/`](model/) | A C++ version of the GPU that gives the correct answers to compare the hardware against |
-| [`asm/`](asm/) | The assembler, a Python program that turns shader text into the GPU's machine code, and example shaders |
-| [`tests/`](tests/) | Simulation tests, written in Python |
-| [`synth/`](synth/) | Scripts that turn the RTL into logic gates and measure its size and speed |
-| [`docs/`](docs/) | The architecture and the spec |
-| [`scripts/`](scripts/) | Helper scripts, such as lint |
+| [`rtl/`](rtl/) | The GPU itself, in SystemVerilog (empty until the first block) |
+| [`tests/`](tests/) | One UVM testbench per block, plus the UVM library |
+| [`docs/`](docs/) | The architecture map, and later the spec |
+| [`scripts/`](scripts/) | What `make lint` and `make test` run |
+
+The C++ reference model, the shader assembler and the synthesis scripts will each get a folder when work on them starts.
 
 ## Getting started
 
@@ -56,20 +55,25 @@ conda activate quadlane-gpu
 Then:
 
 ```sh
-make lint    # check the SystemVerilog for mistakes without running it
-make test    # simulate the design and run the tests
+make lint    # check the hardware for mistakes without running it
+make test    # build and run the UVM testbenches
 make clean   # delete build files
 ```
 
-To record waveforms, run `make test WAVES=1`. Each test leaves a `dump.fst` file under `build/`, which you can open in [Surfer](https://surfer-project.org/) or GTKWave.
+The first `make test` downloads the UVM library. Building a testbench takes a minute or two, because the whole library is compiled with it. Running it takes a few seconds.
+
+| Option | What it does |
+|---|---|
+| `make test BLOCK=counter` | Runs one testbench |
+| `make test SEED=2` | Tries different random inputs. The same seed always gives the same inputs |
+| `make test WAVES=1` | Records waveforms in `build/<block>-waves/run/dump.fst`, which [Surfer](https://surfer-project.org/) or GTKWave can open |
 
 ## Tools
 
 | Tool | Job |
 |---|---|
-| [Verilator](https://verilator.org/) | Checks the SystemVerilog and simulates it |
-| [cocotb](https://www.cocotb.org/) | Lets the tests drive the simulated hardware from Python |
-| [pytest](https://pytest.org/) | Finds and runs the tests |
-| [Yosys](https://yosyshq.net/yosys/) and [OpenSTA](https://github.com/The-OpenROAD-Project/OpenSTA) | Turn the RTL into gates and check its speed (planned) |
+| [Verilator](https://verilator.org/) | The simulator. It checks the SystemVerilog and runs it |
+| [UVM](https://github.com/chipsalliance/uvm-verilator) | The standard SystemVerilog library for building testbenches |
+| [Z3](https://github.com/Z3Prover/z3) | Picks random inputs that follow the rules a test sets |
 
 GitHub runs `make lint` and `make test` on every push.
