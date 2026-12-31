@@ -14,7 +14,7 @@ This is the whole GPU written as an ordinary program. It has no clock and no wir
 
 ## Where to start reading
 
-You only need the shader core part for now. In this order, it's about 150 lines:
+You only need the shader core part for now. In this order, it's a little over 200 lines:
 
 1. `Instruction` in `shader.h`: the fields packed into each 32-bit instruction.
 2. The **Arithmetic** section of `shader.cpp`: how numbers are stored, rounded and limited. `multiply_add` matters most, because most instructions use it.
