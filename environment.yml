@@ -1,0 +1,15 @@
+name: quadcore-gpu
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13
+  - verilator=5.054
+  - cxx-compiler
+  - make
+  - lz4-c  # waveform files
+  - zlib   # waveform files
+  - pip
+  - pip:
+      - cocotb==2.1.0
+      - pytest==9.2.0

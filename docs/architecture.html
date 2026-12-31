@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>GPU architecture map</title>
+<meta name="claude:search" content="Interactive block diagram of a small programmable 3D GPU. Step through a frame to follow a triangle from memory to the screen, or click a block to see what it does and its size. Also shows thread-group switching, lane masking, a frame-time budget and the design rules. Pale ice background with hot pink highlights.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#e4f4f9);--box:light-dark(#fff,#0d3445);--core:light-dark(#bfe1ec,#124459);--line:light-dark(#4c7382,#7fa9b8);--soft:light-dark(#a9cfdc,#24586d);--hot:#ff2e7e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:28px max(16px,3vw) 64px}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.4vw,48px)}h2{font-size:clamp(25px,3vw,34px);margin-bottom:10px}h3{font-size:23px}
+p{margin:8px 0;max-width:68ch}section{margin-top:64px}
+.map{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:28px;margin-top:18px;align-items:start}
+.scroll{overflow-x:auto}#svg{display:block;width:100%;min-width:640px;height:auto}
+#svg text{fill:var(--ink);font:13.5px Inter,sans-serif}#svg .t{font:600 15.5px "Space Grotesk",sans-serif}
+.b{cursor:pointer;outline:none}.b>.f{fill:var(--box);stroke:var(--line);stroke-width:1.2}.b.core>.f{fill:var(--core)}
+.b:hover>.f,.b:focus-visible>.f{stroke:var(--ink);stroke-width:2.6}
+.b.on>.f{fill:var(--hot);stroke:var(--hot)}#svg .b.on>.f~text{fill:#06222e}.b.on>.in{fill:#ffd3e3;stroke:#06222e}
+.in{fill:var(--box);stroke:var(--line)}.e{fill:none;stroke:var(--line);stroke-width:1.6}.e.on{stroke:var(--hot);stroke-width:4}
+#panel{background:var(--box);padding:20px;position:sticky;top:16px;border-radius:6px}
+#panel p{font-size:15.5px}#panel ul{padding-left:18px;margin:10px 0;font-size:15px}#panel li{margin:4px 0}
+#story{font-weight:600}.nav{display:flex;gap:8px;align-items:center;margin-bottom:14px}.nav span{margin-left:auto;font-size:14px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border:1.5px solid var(--ink);background:none;color:var(--ink);border-radius:6px;cursor:pointer}
+button[aria-pressed=true],#next{background:var(--ink);color:var(--bg)}button:disabled{opacity:.35;cursor:default}
+button:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:40px}
+.row{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;margin:6px 0;font-size:14px}
+.cells{display:grid;grid-template-columns:repeat(48,minmax(0,1fr));gap:1px;height:30px}
+.run{background:var(--hot)}.math{background:var(--soft)}.tex{background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 5px)}.idle{border:1px solid var(--soft)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;margin:12px 0}.key i{display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{padding:7px 6px;text-align:left;border-bottom:1px solid var(--soft)}
+.m td:not(:first-child),.m th:not(:first-child){text-align:center;width:15%}.yes{background:var(--hot);color:#06222e}
+.bar{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:center;margin:12px 0}.track{background:var(--box);height:38px;position:relative}.track i{display:block;height:100%;background:var(--soft)}.track.max i{background:var(--hot)}.track b{position:absolute;right:10px;top:7px;font-weight:600;font-size:15px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}.cols p{font-size:15.5px}
+code{font:600 14px ui-monospace,monospace}small{font-size:14px}
+@media(max-width:900px){.map,.two,.cols{grid-template-columns:minmax(0,1fr)}#panel{bottom:0;top:auto;max-height:36vh;overflow:auto;border-top:3px solid var(--hot);border-radius:0;padding:14px 16px;z-index:2}}
+@media(max-width:560px){.bar{grid-template-columns:minmax(0,1fr);gap:4px}.row{grid-template-columns:58px minmax(0,1fr)}.nav{flex-wrap:wrap}}
+</style></head><body><main>
+<h1>How the GPU draws one frame</h1>
+<p>Press Next to follow a triangle from memory to the screen, or click any block. Pink shows where the data is moving.</p>
+<div class="map"><div class="scroll"><svg id="svg" viewBox="0 0 800 812" role="group" aria-label="Block diagram of the GPU. Triangles go from memory through vertex fetch, the shader core, triangle setup, rasterizer, depth test and interpolator, back through the shader core, then to pixel output, memory and the display."></svg></div>
+<div id="panel"><div class="nav"><button id="prev">Back</button><button id="next">Next</button><span id="count"></span></div><div aria-live="polite"><h3 id="name"></h3><p id="story"></p><p id="what"></p><ul id="spec"></ul><p id="why"></p></div></div></div>
+
+<section><h2>The shader core stays busy by switching groups</h2>
+<div class="two"><div><p>A math result takes 4 cycles, and a texture that misses the cache takes far longer. Your CPU would forward or stall. This core runs a different group of four pixels instead.</p>
+<div class="nav" style="margin:14px 0"><button id="g4" aria-pressed="true">4 groups</button><button id="g1" aria-pressed="false">1 group</button><span id="busy" style="font-weight:600"></span></div>
+<div id="time"></div><div class="key"><span><i class="run"></i>Issues an instruction</span><span><i class="math"></i>Waiting for math</span><span><i class="tex"></i>Waiting for texture</span><span><i class="idle"></i>Ready, not its turn</span></div>
+<small>48 clock cycles, left to right. Model: 8-instruction program, 4-cycle math, 14-cycle texture wait.</small></div>
+<div><h3>Masks handle if/else</h3><p>All four lanes get the same instruction. The mask decides which lanes keep the result.</p>
+<table class="m"><thead><tr><th>Instruction</th><th>P0</th><th>P1</th><th>P2</th><th>P3</th></tr></thead><tbody id="mask"></tbody></table><p><small>Here pixels 0 and 1 are in shadow. Both sides take time, so branches cost more than on a CPU.</small></p></div></div></section>
+
+<section><h2>It should fit 60 frames per second, with the shader core as the limit</h2>
+<p>At 100 MHz, one frame has 1.67 million cycles. The bars show how much of that each block needs.</p><div id="bars"></div>
+<p><small>These are estimates, not measurements. They assume 1,000 triangles, every pixel covered 2.5 times before the depth test and 1.5 times after it, 70% of each 2×2 block covered, 20 instructions per pixel block and 40 per vertex block, a core that issues on 70% of cycles, and 10% texture misses. The C++ model will replace them with real counts.</small></p></section>
+
+<section><h2>Three rules keep it correct</h2><div class="cols">
+<div><h3>Pixels leave in order</h3><p>Groups finish out of order. If two triangles overlap, a late write from the farther one could cover the nearer one. Pixel output therefore always waits for the oldest group first.</p></div>
+<div><h3>Vertex work can always finish</h3><p>Vertex and pixel programs share one core, so they could each wait on the other forever. A vertex group starts only when space for its results is already reserved, and pixel groups go first.</p></div>
+<div><h3>Slopes carry extra bits</h3><p>Rounding a slope to 16 fraction bits adds up across 320 pixels and makes far textures swim. Setup and the interpolator keep 28 fraction bits, then round once to Q16.16.</p></div></div></section>
+
+<section><h2>What changed from the earlier sketch</h2><table class="stack"><tbody>
+<tr><td><b>Depth cache</b></td><td>Added. Depth lives in outside memory, so testing every pixel there directly would stall. It uses the same cache RTL as textures.</td></tr>
+<tr><td><b>Interpolator</b></td><td>Added as its own block. The sketch never said who works out texture position for each pixel.</td></tr>
+<tr><td><b>Display output</b></td><td>Added. It reads the finished picture out as video, so the design ends in something you can see.</td></tr>
+<tr><td><b>Memory arbiter</b></td><td>Added. Five blocks need the one memory port, so something must take turns.</td></tr>
+<tr><td><b>No index buffer</b></td><td>Each triangle stores its own three corners. Shading 3,000 corners costs under 3% of a frame, so sharing them isn't worth the hardware.</td></tr>
+<tr><td><b>Still left out</b></td><td>Anti-aliasing, texture smoothing and near-plane clipping. A triangle that crosses the camera plane is dropped whole.</td></tr></tbody></table></section>
+
+<section><h2>The 16 instructions</h2><table><tbody>
+<tr><td>Math</td><td><code>MOV ADD MUL MAD DP3 RCP MIN MAX FRC</code></td></tr><tr><td>Compare and branch</td><td><code>CMP IF ELSE ENDIF</code></td></tr><tr><td>Texture and output</td><td><code>TEX OUT</code></td></tr><tr><td>Cycle count</td><td><code>CNT</code>, which feeds the heat-map shader</td></tr></tbody></table>
+<p><small><code>OUT</code> has an "end" bit that finishes the program. Subtraction is <code>ADD</code> with a negated input.</small></p></section>
+</main><script>{
+const $=i=>document.getElementById(i);
+// id:[x,y,w,h,title,[sub lines]]
+const B={ctrl:[40,18,720,46,'Control registers',['addresses, constants, start']],
+vf:[40,104,176,62,'Vertex fetch',['reads 4 corners']],setup:[40,204,176,62,'Triangle setup',['edges and slopes']],ras:[40,304,176,62,'Rasterizer',['finds covered pixels']],dep:[40,404,176,62,'Depth test',['4 KB depth cache']],itp:[40,504,176,62,'Interpolator',['fills in each pixel']],
+core:[320,104,196,462,'Shader core',['runs your programs']],
+tex:[604,150,156,70,'Texture cache',['4 KB, 2-way']],out:[604,306,156,70,'Pixel output',['oldest group first']],dis:[604,470,156,70,'Display output',['320×240 video']],
+arb:[40,622,720,44,'Memory arbiter',['takes turns on one AXI4 port, 64 bits wide']],mem:[40,722,720,74,'Outside memory',[]]};
+// id:[path, two-headed?, label, x, y, anchor]
+const E={c1:['M128 64V104'],c2:['M418 64V104',0,'programs, constants',428,88],
+v1:['M216 135H320',0,'4 corners',268,127,'middle'],v2:['M320 235H216',0,'moved corners',268,227,'middle'],s1:['M128 266V304',0,'edge equations',138,289],r1:['M128 366V404',0,'2×2 blocks',138,389],d1:['M128 466V504',0,'visible ones',138,489],i1:['M216 535H320',0,'4 pixels',268,527,'middle'],
+t1:['M516 185H604',1,'colors',560,177,'middle'],o1:['M516 341H604',0,'results',560,333,'middle'],
+mv:['M20 644V135H40'],mv0:['M40 644H20'],md:['M40 450H30V636H40',1],mt:['M760 185H790V654H760',1],mo:['M760 341H776V636H760'],ms:['M682 622V540',0,'finished picture',672,588,'end'],
+am:['M400 666V722',1,'AXI4',412,699]};
+const D={
+ctrl:['The front desk. The program outside the GPU writes settings here, then sets the start bit.',['AXI4-Lite, 32-bit registers','32 constants, such as the camera matrix','Counters: cycles, stalls, cache misses'],'One draw finishes before the next one changes the constants, so work in progress never sees half-updated settings.'],
+vf:['Reads triangle corners from memory and loads them into shader registers, four at a time.',['32 bytes per corner: position, normal, texture position','Plain triangle list'],'A normal is the direction a surface faces. Lighting needs it.'],
+core:['A small processor that runs the same instruction on four corners or four pixels at once. This is what makes the design programmable.',['4 lanes, 4 thread groups','16 registers per lane, 32 bits each (Q16.16)','256-instruction program memory','Up to 4 nested if/else levels'],'Fetch, decode and registers work like your CPU. A scoreboard blocks an instruction until its inputs are ready, which replaces forwarding.'],
+setup:['Turns three corners into three edge equations, plus slopes for depth, texture position and light.',['One divider, about 32 cycles per triangle','Drops triangles that face away','28 fraction bits on slopes'],'Setup runs once per triangle, so one slow divider is enough.'],
+ras:['Walks over the triangle and asks of each pixel: is it inside all three edges?',['One 2×2 block per cycle','16 sub-pixel steps in x and y','Top-left rule on shared edges'],'The top-left rule gives a pixel on a shared edge to exactly one triangle, so there are no gaps or double-drawn pixels.'],
+dep:['Compares each pixel with the nearest depth seen so far, and throws away hidden ones before any shading is spent on them.',['16-bit depth','4 KB write-back cache, 32-byte lines','One line holds a 4×4 pixel square'],'Testing this early is safe because shaders cannot change depth or discard a pixel.'],
+itp:['Uses the slopes to work out the values at each visible pixel, then loads them into shader registers.',['1/w plus 4 values: u, v, light and one spare','4 pixels at a time'],'Values are stored divided by distance (w). The shader uses RCP and MUL to undo that, which keeps textures from bending.'],
+tex:['Keeps recently used pieces of the image close, so most lookups avoid outside memory.',['4 KB, 2-way, 32-byte lines','128×128 images, 16-bit color','Up to 4 cycles when pixels hit different lines'],'Read-only, so it is simpler than your data cache. A miss parks that thread group while the others run.'],
+out:['Collects finished colors and writes them to the picture being drawn.',['16-bit color (RGB565)','Writes only covered pixels','Retires groups in launch order'],'It signals that the frame is done only after memory confirms every write.'],
+dis:['Reads the finished picture and sends it out as a steady video signal.',['640×480 VGA timing, each pixel doubled','One video pixel every 4 cycles, about 25 MHz'],'There is no board yet, so the simulator captures this signal and shows it in a window or a browser. It still runs from the single 100 MHz clock.'],
+arb:['Five blocks need memory, but there is one port. The arbiter picks who goes next.',['AXI4, 64-bit data','Display first, the others in rotation','IDs send each reply to the right block'],'The display goes first because a late pixel would show as a glitch.'],
+mem:['Holds everything too large for the chip. In simulation it is a C++ model with adjustable delay.',['Two pictures: 150 KB each','Depth: 150 KB','Each texture: 32 KB','1,000 triangles: 96 KB'],'One picture is shown while the other is drawn, and they swap at the end. That prevents tearing.']};
+const S=[['ctrl',['c1','c2'],'The host loads the programs and presses start.'],
+['vf',['mv','mv0','v1','am'],'Triangle corners arrive from memory. Every three make one triangle.'],
+['core',['v1','v2','c2'],'First visit: the vertex program moves each corner to its place on the screen.'],
+['setup',['v2','s1'],'The corners become a triangle.'],
+['ras',['s1','r1'],'The triangle becomes 2×2 blocks of pixels.'],
+['dep',['r1','d1','md'],'Pixels hidden behind something closer are dropped.'],
+['itp',['d1','i1'],'Each surviving pixel gets its own texture position and light.'],
+['core',['i1','t1','o1'],'Second visit: the pixel program looks up a texture and picks a color.'],
+['out',['o1','mo','am'],'Colors go to the hidden picture in memory.'],
+['dis',['ms','am'],'The pictures swap, and the new frame appears.']];
+const near={tex:['t1','mt'],arb:['mv','mv0','md','mt','mo','ms','am'],mem:['am']};
+const box=([x,y,w,h,t,s],k)=>`<rect class="f" x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/><text class="t" x="${x+12}" y="${y+(k=='core'?26:h<50?28:27)}">${t}</text>`+s.map(l=>k=='ctrl'||k=='arb'?`<text x="${x+170}" y="${y+28}">${l}</text>`:`<text x="${x+12}" y="${y+46}">${l}</text>`).join('');
+const inr=(x,y,w,h,t,c='middle')=>`<rect class="in" x="${x}" y="${y}" width="${w}" height="${h}" rx="3"/><text x="${x+w/2}" y="${y+h/2+5}" text-anchor="${c}">${t}</text>`;
+const inner={core:inr(334,164,168,34,'Program memory')+inr(334,212,168,34,'Group scheduler')+[0,1,2,3].map(i=>inr(334+i*43,258,39,32,'G'+i)).join('')+inr(334,306,168,34,'Registers, 1 KB')+[0,1,2,3].map(i=>inr(334+i*43,354,39,96,'L'+i)).join('')+`<text x="418" y="473" text-anchor="middle">4 math lanes</text>`+inr(334,488,168,34,'Lane masks')+`<text x="418" y="547" text-anchor="middle">G = group, L = lane</text>`,
+mem:['Triangles','Textures','Depth','Picture A','Picture B'].map((t,i)=>inr(186+i*114,738,104,42,t)).join('')};
+$('svg').innerHTML=`<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="context-stroke"/></marker></defs><rect x="6" y="6" width="790" height="676" rx="10" fill="none" stroke="var(--line)" stroke-dasharray="5 5"/><text x="786" y="700" text-anchor="end">dashed line = the chip</text>`
++Object.entries(E).map(([k,[d,two,l,x,y,an]])=>`<path class="e" id="e-${k}" d="${d}" ${k=='mv0'?'':'marker-end="url(#a)"'} ${two?'marker-start="url(#a)"':''}/>`+(l?`<text x="${x}" y="${y}" text-anchor="${an||'start'}">${l}</text>`:'')).join('')
++Object.entries(B).map(([k,b])=>`<g class="b ${k}" id="b-${k}" tabindex="0" role="button" aria-label="${b[4]}">${box(b,k)}${inner[k]||''}</g>`).join('');
+let step=0;
+function show(k,edges,story){
+ document.querySelectorAll('.on').forEach(n=>n.classList.remove('on'));
+ $('b-'+k).classList.add('on');edges.forEach(e=>$('e-'+e).classList.add('on'));
+ $('name').textContent=B[k][4];$('story').textContent=story;$('story').hidden=!story;$('what').textContent=D[k][0];$('spec').innerHTML=D[k][1].map(s=>`<li>${s}</li>`).join('');$('why').textContent=D[k][2];
+}
+function go(i){step=i;const s=S[i];show(...s);$('count').textContent=`Step ${i+1} of ${S.length}`;$('prev').disabled=i==0;$('next').textContent=i==S.length-1?'Restart':'Next'}
+const move=i=>{go(i);if(innerWidth<=900){const w=document.querySelector('.scroll'),b=$('b-'+S[i][0]).getBoundingClientRect(),a=w.getBoundingClientRect();w.scrollLeft+=b.left+b.width/2-a.left-a.width/2;if(b.top<10||b.top+Math.min(b.height,120)>innerHeight*.62)scrollBy(0,b.top-innerHeight*.25)}};
+$('next').onclick=()=>move((step+1)%S.length);$('prev').onclick=()=>move(Math.max(0,step-1));
+function pick(k){const i=S.findIndex(s=>s[0]==k);if(i>=0)go(k=='core'&&step>=5?7:i);else{show(k,near[k],'');$('count').textContent='';}}
+for(const k in B){const g=$('b-'+k);g.onclick=()=>pick(k);g.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();pick(k)}}}
+go(1);
+// Group-switching model: round robin, warm-up skipped so the steady state is shown
+function sim(n){const L=8,g=Array.from({length:n},(_,i)=>({pc:i*2,at:0,why:'math'})),rows=g.map(()=>[]);let last=n-1,run=0,all=0;
+ for(let t=0;t<2064;t++){let p=-1;for(let j=1;j<=n;j++){const c=(last+j)%n;if(g[c].at<=t){p=c;break}}
+  g.forEach((x,i)=>{const s=i==p?'run':x.at>t?x.why:'idle';if(t>=64&&t<112)rows[i].push(s)});
+  if(p>=0){const x=g[p],tx=x.pc%L==3;x.at=t+(tx?14:4);x.why=tx?'tex':'math';x.pc++;last=p}
+  if(t>=64){all++;if(p>=0)run++}}
+ return{rows,busy:Math.round(100*run/all)}}
+function groups(n){const r=sim(n);$('time').innerHTML=r.rows.map((c,i)=>`<div class="row"><span>Group ${i}</span><div class="cells">${c.map(s=>`<i class="${s}"></i>`).join('')}</div></div>`).join('');$('busy').textContent=`Core busy ${r.busy}% of cycles`;$('g4').setAttribute('aria-pressed',n==4);$('g1').setAttribute('aria-pressed',n==1)}
+$('g4').onclick=()=>groups(4);$('g1').onclick=()=>groups(1);groups(4);
+$('mask').innerHTML=[['CMP in shadow?','1111'],['IF','1111'],['MUL darken','1100'],['ELSE','1111'],['ADD highlight','0011'],['ENDIF','1111'],['OUT color','1111']].map(([t,m])=>`<tr><td>${t}</td>${[...m].map(b=>b=='1'?'<td class="yes">on</td>':'<td>off</td>').join('')}</tr>`).join('');
+// Frame budget
+const F=1e8/60,px=320*240,q=o=>px*o/(4*.7),vg=3000/4;
+const core=(q(1.5)*20+vg*40)/.7,beats=q(1.5)*2+px*2.5*4/8+px*2/8*3+px*1.5*.1*4+3000*4;
+const bars=[['Shader core',core],['Memory port',beats],['Rasterizer and depth',q(2.5)],['Triangle setup',1000*32]];
+$('bars').innerHTML=bars.map(([n,c],i)=>`<div class="bar"><span>${n}</span><div class="track ${i?'':'max'}"><i style="width:${100*c/F}%"></i><b>${Math.round(100*c/F)}%</b></div></div>`).join('');
+}</script></body></html>
